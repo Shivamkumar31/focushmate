@@ -44,6 +44,39 @@ test('notification click focuses existing planner or opens its scoped URL',async
  const click=()=>new Promise((resolve,reject)=>listeners.notificationclick({notification:{close:()=>{}},waitUntil:p=>p.then(resolve,reject)}));
  await click();tabs=[];await click();assert.deepEqual(log,['focus','dashboard',url]);
 });
+test('notification actions mark reminders done or open an unexpired safe link',async()=>{
+ const url='https://example.test/planner/',listeners={},log=[];
+ const app={url,focus:async()=>log.push('focus'),postMessage:m=>log.push(JSON.stringify(m))};
+ const self={registration:{scope:url},clients:{matchAll:async()=>[app],openWindow:async u=>log.push(u)},addEventListener:(k,f)=>listeners[k]=f};
+ vm.runInNewContext(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),{self,URL,Date});
+ const click=(action,data)=>new Promise((resolve,reject)=>listeners.notificationclick({
+  action,notification:{data,close(){}},waitUntil:p=>p.then(resolve,reject)
+ }));
+ await click('complete',{itemId:'reminder-1'});
+ await click('open-link',{link:'https://jobs.example/apply',expiresAt:Date.now()+60000});
+ await click('open-link',{link:'https://jobs.example/apply',expiresAt:Date.now()-1});
+ assert.equal(log[1],'{"type":"complete","itemId":"reminder-1"}');
+ assert.equal(log[2],'https://jobs.example/apply');
+ assert.deepEqual(log.slice(3),['focus','{"type":"dashboard"}']);
+});
+test('notification delivery includes completion and only unexpired link actions',async()=>{
+ const previous=globalThis.location,calls=[];
+ globalThis.location=new URL('https://example.test/planner/');
+ try{
+  await deliver({showNotification:async(...args)=>calls.push(args)},'Reminder','Body','tag',false,{
+   itemId:'reminder-1',link:'https://jobs.example/apply',expiresAt:Date.now()+60000
+  });
+  assert.deepEqual(calls[0][1].actions.map(x=>x.action),['complete','open-link']);
+  assert.equal(calls[0][1].data.link,'https://jobs.example/apply');
+  await deliver({showNotification:async(...args)=>calls.push(args)},'Expired','Body','expired',false,{
+   itemId:'reminder-2',link:'https://jobs.example/apply',expiresAt:Date.now()-1
+  });
+  assert.deepEqual(calls[1][1].actions.map(x=>x.action),['complete']);
+  assert.equal(calls[1][1].data.link,'');
+ }finally{
+  if(previous===undefined)delete globalThis.location;else globalThis.location=previous;
+ }
+});
 test('notification delivery plays a short in-app ringtone after a user gesture',async()=>{
  const previous=globalThis.AudioContext,tones=[];
  class FakeAudioContext {

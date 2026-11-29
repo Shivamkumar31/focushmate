@@ -16,7 +16,7 @@ Select New reminder or a category under Quick add. Choose a future local date an
 
 Select Enable Notifications in Dashboard or Settings. Allow Chrome's permission request, then select Test notification. If blocked, open the site's permission settings in Chrome, allow notifications, and return to FocusMate. Scheduled and test alerts play a short ringtone while FocusMate is open, as well as using the device's notification tone. Browsers do not let websites select the system notification sound, so alerts received after FocusMate is closed use the device's default tone. Settings controls future reminders' default offsets, pauses delivery, and allows or silences both sounds. System sound, focus modes, and Android notification channel settings still apply. The status badge reflects browser permission independently of the delivery switch.
 
-Select a date in Week view to filter the agenda. Select a reminder title to edit or delete it. Use its circle to complete or reopen it.
+Select a date in Week view to filter the agenda. Select a reminder title to edit it. Use its circle to complete or reopen it. Add an optional HTTP(S) link to a reminder to keep an application page handy; the app makes it unavailable after that reminder's date and labels it expired. Overdue reminders show a Delete button. Notifications include Mark done and, while a saved link is still valid, Open link actions.
 
 ## Delivery and storage
 
@@ -39,7 +39,7 @@ Use a static HTTPS deployment on your phone. For USB development you can instead
 
 ## Tests and implementation
 
-Run npm test with Node 20+ from this folder. Tests cover each schedule, stale and completed entries, duplicate suppression, permission, pause, native sound, in-app ringtone, retry after failure and click routing. Delivery and click tests use substitutes for OS/browser services.
+Run npm test with Node 20+ from this folder. Tests cover each schedule, stale and completed entries, duplicate suppression, permission, pause, native sound, louder in-app ringtone, interactive notification actions, retry after failure and click routing. Delivery and click tests use substitutes for OS/browser services.
 
 Test environment: the dashboard rendered in desktop Chrome. The managed browser supplied denied permission and the Enable Notifications and Test notification buttons both showed the expected feedback. Successful native delivery, OS sound, install UI and tap-to-open still require device verification. An Android Chrome device or emulator was unavailable.
 

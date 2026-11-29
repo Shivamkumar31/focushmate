@@ -44,8 +44,8 @@ function ringRingtone() {
     oscillator.type = 'sine';
     oscillator.frequency.setValueAtTime(frequency,begins);
     volume.gain.setValueAtTime(0,begins);
-    volume.gain.linearRampToValueAtTime(.12,begins+.025);
-    volume.gain.setValueAtTime(.12,ends-.04);
+    volume.gain.linearRampToValueAtTime(.3,begins+.025);
+    volume.gain.setValueAtTime(.3,ends-.04);
     volume.gain.linearRampToValueAtTime(0,ends);
     oscillator.connect(volume);
     volume.connect(ringtoneContext.destination);
@@ -69,8 +69,14 @@ export function worker() {
   });
 }
 // Shared delivery boundary for a future push-event adapter.
-export async function deliver(reg,title,body,tag,sound) {
-  await reg.showNotification(title,{body,tag,icon:new URL('./icons/192.png',location.href).href,silent:!sound});
+export async function deliver(reg,title,body,tag,sound,details={}) {
+  const canOpenLink = details.link && details.expiresAt > Date.now();
+  await reg.showNotification(title,{
+    body,tag,icon:new URL('./icons/192.png',location.href).href,silent:!sound,
+    vibrate:[200,100,200],requireInteraction:true,
+    actions:[{action:'complete',title:'Mark done'},...(canOpenLink?[{action:'open-link',title:'Open link'}]:[])],
+    data:{itemId:details.itemId,link:canOpenLink?details.link:'',expiresAt:details.expiresAt}
+  });
   if (sound) ringRingtone();
 }
 export async function check(reg) {
@@ -80,7 +86,9 @@ export async function check(reg) {
     let changed = false;
     for (const item of data.items) for (const slot of due(item,Date.now(),data.sent)) {
       const when = new Date(item.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-      await deliver(reg,item.title,item.category + ' · ' + when,slot.tag,data.prefs.sound);
+      await deliver(reg,item.title,item.category + ' · ' + when,slot.tag,data.prefs.sound,{
+        itemId:item.id,link:item.link,expiresAt:item.at
+      });
       data.sent[slot.tag] = Date.now();
       localStorage.setItem(key,JSON.stringify(data));
       changed = true;
